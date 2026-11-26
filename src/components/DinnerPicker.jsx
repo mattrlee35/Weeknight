@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { RECIPE_SECTIONS, recipeSection } from '../lib/recipeGroups.js'
 
 function MenuGroup({ label, recipes, empty, onChoose }) {
   return (
@@ -25,6 +26,7 @@ function MenuGroup({ label, recipes, empty, onChoose }) {
 
 export default function DinnerPicker({ dayLabel, recipes, onChoose }) {
   const [open, setOpen] = useState(false)
+  const [dropUp, setDropUp] = useState(false)
   const [query, setQuery] = useState('')
   const rootRef = useRef(null)
   const searchRef = useRef(null)
@@ -55,8 +57,10 @@ export default function DinnerPicker({ dayLabel, recipes, onChoose }) {
     return [...matches].sort((a, b) => a.title.localeCompare(b.title))
   }, [query, recipes])
 
-  const yours = filtered.filter((recipe) => recipe.source !== 'default')
-  const starters = filtered.filter((recipe) => recipe.source === 'default')
+  const grouped = RECIPE_SECTIONS.map((section) => ({
+    ...section,
+    recipes: filtered.filter((recipe) => recipeSection(recipe) === section.id),
+  }))
 
   function choose(id) {
     onChoose(id)
@@ -64,14 +68,26 @@ export default function DinnerPicker({ dayLabel, recipes, onChoose }) {
     setOpen(false)
   }
 
+  function toggle() {
+    setOpen((value) => {
+      const next = !value
+      if (next && rootRef.current) {
+        const rect = rootRef.current.getBoundingClientRect()
+        const spaceBelow = window.innerHeight - rect.bottom
+        setDropUp(spaceBelow < 320 && rect.top > spaceBelow)
+      }
+      return next
+    })
+  }
+
   return (
-    <div className={open ? 'dinner-picker open' : 'dinner-picker'} ref={rootRef}>
+    <div className={open ? `dinner-picker open${dropUp ? ' drop-up' : ''}` : 'dinner-picker'} ref={rootRef}>
       <button
         type="button"
         className="dinner-picker-toggle"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
       >
         <span>Choose a dinner</span>
         <span className="dinner-caret" aria-hidden="true" />
@@ -87,18 +103,23 @@ export default function DinnerPicker({ dayLabel, recipes, onChoose }) {
             aria-label={`Search dinners for ${dayLabel}`}
           />
           <div className="dinner-menu-scroll">
-            <MenuGroup
-              label="Your recipes"
-              recipes={yours}
-              empty={query ? 'None of your recipes match.' : 'Recipes you add show up here.'}
-              onChoose={choose}
-            />
-            <MenuGroup
-              label="Starter dinners"
-              recipes={starters}
-              empty="No starter dinners match."
-              onChoose={choose}
-            />
+            {grouped.map((section) =>
+              section.recipes.length === 0 && section.id !== 'yours' ? null : (
+                <MenuGroup
+                  key={section.id}
+                  label={section.label}
+                  recipes={section.recipes}
+                  empty={
+                    section.id === 'yours'
+                      ? query
+                        ? 'None of your recipes match.'
+                        : 'Recipes you add show up here.'
+                      : 'No dinners match.'
+                  }
+                  onChoose={choose}
+                />
+              ),
+            )}
           </div>
         </div>
       )}

@@ -1,4 +1,7 @@
+import { beefRecipes } from './beefRecipes.js'
 import { chickenRecipes } from './chickenRecipes.js'
+import { extraBeef, extraPork, seafoodRecipes, turkeyRecipes, vegetarianRecipes } from './extraDinners.js'
+import { porkRecipes } from './porkRecipes.js'
 
 function recipe(id, title, summary, minutes, servings, ingredients, steps) {
   return {
@@ -212,4 +215,14 @@ const starterRecipes = [
   ),
 ]
 
-export const defaultRecipes = [...starterRecipes, ...chickenRecipes]
+export const defaultRecipes = [
+  ...starterRecipes,
+  ...chickenRecipes,
+  ...beefRecipes,
+  ...extraBeef,
+  ...porkRecipes,
+  ...extraPork,
+  ...turkeyRecipes,
+  ...seafoodRecipes,
+  ...vegetarianRecipes,
+]

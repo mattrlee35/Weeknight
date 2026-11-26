@@ -114,34 +114,33 @@ export default function WeekPlanner({
             return (
               <article key={day.key} className={isSameDay(date, today) ? 'day today' : 'day'}>
                 <header className="day-head">
-                  <div>
-                    <h3>{day.label}</h3>
-                    <p>{formatDayDate(date)}{isSameDay(date, today) ? ' · Today' : ''}</p>
-                  </div>
-                  {(recipe || missing) && (
-                    <button type="button" className="text-button" onClick={() => onAssign(day.key, null)}>
-                      Remove
+                  <h3>{day.label}</h3>
+                  <p>{formatDayDate(date)}{isSameDay(date, today) ? ' · Today' : ''}</p>
+                </header>
+                <div className="day-choice">
+                  {!recipe && (
+                    <DinnerPicker
+                      dayLabel={day.label}
+                      recipes={recipes}
+                      onChoose={(recipeId) => onAssign(day.key, recipeId)}
+                    />
+                  )}
+                  {recipe && (
+                    <button type="button" className="day-recipe" onClick={() => onOpenRecipe(recipe.id)}>
+                      <strong>{recipe.title}</strong>
+                      <span>
+                        {recipe.minutes ? `${recipe.minutes} min` : 'Time varies'}
+                        {recipe.servings ? ` · serves ${recipe.servings}` : ''}
+                      </span>
                     </button>
                   )}
-                </header>
-                {!recipe && (
-                  <DinnerPicker
-                    dayLabel={day.label}
-                    recipes={recipes}
-                    onChoose={(recipeId) => onAssign(day.key, recipeId)}
-                  />
-                )}
-                {recipe && (
-                  <button type="button" className="day-recipe" onClick={() => onOpenRecipe(recipe.id)}>
-                    <strong>{recipe.title}</strong>
-                    <span>
-                      {recipe.minutes ? `${recipe.minutes} min` : 'Time varies'}
-                      {recipe.servings ? ` · serves ${recipe.servings}` : ''}
-                      {' · Open recipe'}
-                    </span>
+                  {missing && <p className="hint">That recipe was deleted.</p>}
+                </div>
+                {(recipe || missing) && (
+                  <button type="button" className="text-button day-remove" onClick={() => onAssign(day.key, null)}>
+                    Remove
                   </button>
                 )}
-                {missing && <p className="hint">That recipe was deleted.</p>}
               </article>
             )
           })}

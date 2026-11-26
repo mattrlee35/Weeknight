@@ -2,6 +2,15 @@ import { defaultRecipes } from '../data/defaultRecipes.js'
 
 const KEY = 'weeknight-v1'
 const CHICKEN_PACK = 2
+const MEAT_PACK = 3
+
+function mergePack(recipes, savedVersion, version, match) {
+  let pack = Number(savedVersion) || 0
+  if (pack >= version) return { recipes, pack }
+  const ids = new Set(recipes.map((recipe) => recipe.id))
+  const added = defaultRecipes.filter((recipe) => match(recipe.id) && !ids.has(recipe.id))
+  return { recipes: [...recipes, ...added], pack: version }
+}
 
 function isRecipe(recipe) {
   return Boolean(
@@ -17,19 +26,24 @@ export function loadState() {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) || 'null')
     if (!data || !Array.isArray(data.recipes) || !data.recipes.every(isRecipe)) return null
-    let recipes = data.recipes
-    let chickenPack = Number(data.chickenPack) || 0
-    if (chickenPack < CHICKEN_PACK) {
-      const ids = new Set(recipes.map((recipe) => recipe.id))
-      const added = defaultRecipes.filter((recipe) => recipe.id.startsWith('ck-') && !ids.has(recipe.id))
-      recipes = [...recipes, ...added]
-      chickenPack = CHICKEN_PACK
-    }
+    const chicken = mergePack(data.recipes, data.chickenPack, CHICKEN_PACK, (id) => id.startsWith('ck-'))
+    const meat = mergePack(
+      chicken.recipes,
+      data.meatPack,
+      MEAT_PACK,
+      (id) => /^(bf-|pk-|ty-|sf-|vg-)/.test(id),
+    )
+    // The first meat pack briefly included bf-broccoli, a duplicate of the starter Beef and Broccoli.
+    const recipes =
+      (Number(data.meatPack) || 0) < MEAT_PACK
+        ? meat.recipes.filter((recipe) => recipe.id !== 'bf-broccoli')
+        : meat.recipes
     return {
       recipes,
       plans: data.plans && typeof data.plans === 'object' ? data.plans : {},
       checks: data.checks && typeof data.checks === 'object' ? data.checks : {},
-      chickenPack,
+      chickenPack: chicken.pack,
+      meatPack: meat.pack,
     }
   } catch {
     return null
@@ -50,6 +64,7 @@ export function freshState() {
     plans: {},
     checks: {},
     chickenPack: CHICKEN_PACK,
+    meatPack: MEAT_PACK,
   }
 }
 

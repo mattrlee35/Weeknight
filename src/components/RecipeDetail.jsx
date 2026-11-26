@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { DAYS } from '../lib/dates.js'
+import { recipeKind } from '../lib/recipeGroups.js'
 
 export default function RecipeDetail({ recipe, recipes, plan, weekLabel, onClose, onAssign, onEdit, onDelete }) {
   const closeRef = useRef(null)
@@ -36,7 +37,7 @@ export default function RecipeDetail({ recipe, recipes, plan, weekLabel, onClose
         <div className="panel-head">
           <div>
             <span className={recipe.source === 'default' ? 'tag' : 'tag yours'}>
-              {recipe.source === 'default' ? 'Starter' : 'Yours'}
+              {recipeKind(recipe).label}
             </span>
             <h2 id="recipe-title">{recipe.title}</h2>
             <p className="meta">
